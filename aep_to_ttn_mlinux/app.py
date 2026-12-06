@@ -439,6 +439,9 @@ class App():
                 logger.info("ssh available after {t} seconds".format(t=time.time() - begin))
                 return True
             time.sleep(1)
+        print()
+        logger.error("ssh to %s not available after %d seconds; last error: %s",
+                     self.args.address, self.args.reboot_time, c.last_error)
         return False
 
     #################################
