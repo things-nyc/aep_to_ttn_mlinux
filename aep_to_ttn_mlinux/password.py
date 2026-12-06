@@ -22,18 +22,31 @@ import sys
 
 ENV_VAR = "AEP_PASSWORD"
 
+class Error(Exception):
+    """ raised for a password file that others can read """
+    pass
+
+def default_env_file(environ=os.environ) -> pathlib.Path:
+    """~/.config/aep_to_ttn_mlinux/env, or under $XDG_CONFIG_HOME if set."""
+    base = environ.get("XDG_CONFIG_HOME") or str(pathlib.Path.home() / ".config")
+    return pathlib.Path(base) / "aep_to_ttn_mlinux" / "env"
+
 def read_env_file(path: pathlib.Path) -> dict[str, str]:
     """Read KEY=VALUE lines from a .env file.
 
     Blank lines and lines starting with # are skipped; an optional
     leading "export " is allowed, and one pair of matching quotes around
-    the value is removed. A missing file gives an empty dict.
+    the value is removed. A missing file gives an empty dict; a file
+    that group or others can access raises Error.
     """
     result: dict[str, str] = {}
     try:
-        text = path.read_text()
+        mode = path.stat().st_mode
     except FileNotFoundError:
         return result
+    if mode & 0o077:
+        raise Error(f"{path} can be read by others; run: chmod 600 {path}")
+    text = path.read_text()
     for line in text.splitlines():
         line = line.strip()
         if line == "" or line.startswith("#"):

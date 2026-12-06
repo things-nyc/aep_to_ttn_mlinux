@@ -30,7 +30,7 @@ from .constants import Constants
 from .__version__ import __version__
 from .aep_commissioning import AepCommissioning
 from .conduit_ssh import ConduitSsh
-from .password import ENV_VAR as PASSWORD_ENV_VAR, find_password
+from .password import ENV_VAR as PASSWORD_ENV_VAR, Error as PasswordError, default_env_file, find_password
 
 ##############################################################################
 #
@@ -149,8 +149,8 @@ class App():
                         or leave it out and type it at the prompt.
                         """)
         group.add_argument("--env-file",
-                        dest="env_file", default=pathlib.Path(".env"), type=pathlib.Path,
-                        help=f"File of KEY=VALUE lines to read {PASSWORD_ENV_VAR} from (default %(default)s).")
+                        dest="env_file", default=default_env_file(), type=pathlib.Path,
+                        help=f"File of KEY=VALUE lines to read {PASSWORD_ENV_VAR} from; group and others must have no access to it (default %(default)s).")
         group.add_argument("--address", "-A",
                         dest="address", default=Constants.DEFAULT_IP,
                         help="IP address of the conduit being commissioned (default %(default)s).")
@@ -193,7 +193,10 @@ class App():
         if options.debug:
             options.verbose = options.debug
 
-        options.password = find_password(options.password, options.env_file)
+        try:
+            options.password = find_password(options.password, options.env_file)
+        except PasswordError as e:
+            parser.error(str(e))
         if options.password is None:
             parser.error(f"no password: use {PASSWORD_ENV_VAR} (in the environment or {options.env_file}), "
                          "run from a terminal to be prompted, or give --password")

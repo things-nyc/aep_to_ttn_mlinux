@@ -297,8 +297,9 @@ Configuration options:
                         a password given here; instead, set AEP_PASSWORD in
                         the environment or in the --env-file, or leave it out
                         and type it at the prompt.
-  --env-file ENV_FILE   File of KEY=VALUE lines to read AEP_PASSWORD from
-                        (default .env).
+  --env-file ENV_FILE   File of KEY=VALUE lines to read AEP_PASSWORD from;
+                        group and others must have no access to it (default
+                        ~/.config/aep_to_ttn_mlinux/env).
   --address, -A ADDRESS
                         IP address of the conduit being commissioned (default
                         192.168.2.1).
@@ -340,14 +341,16 @@ python -m aep_to_ttn_mlinux --verbose
 
 The script asks for the password, without echoing it. Note that AEP wants a password containing lower case letters, digits, and punctuation.
 
-To run without a prompt, put the password in `AEP_PASSWORD`, in the environment or in a `.env` file in the current directory (another file with `--env-file`):
+To run without a prompt, put the password in `~/.config/aep_to_ttn_mlinux/env` (under `$XDG_CONFIG_HOME` if that is set; another file with `--env-file`). The script refuses the file if group or others have any access to it. To create it (the `read` prompts for the password without echoing it):
 
 ```bash
-# .env -- keep it out of git (.gitignore lists it) and readable only by you
-AEP_PASSWORD='choose-a-passw0rd'
+mkdir -p ~/.config/aep_to_ttn_mlinux && \
+read -rsp 'AEP password: ' P && echo && \
+( umask 077; printf "AEP_PASSWORD='%s'\n" "$P" \
+  > ~/.config/aep_to_ttn_mlinux/env ); unset P
 ```
 
-The script takes the first password it finds: `--password`, then `AEP_PASSWORD` in the environment, then `AEP_PASSWORD` in the `.env` file, then the prompt. Avoid `--password`: shell history and `ps` show it.
+The script takes the first password it finds: `--password`, then `AEP_PASSWORD` in the environment, then `AEP_PASSWORD` in the file, then the prompt. Avoid `--password`: shell history and `ps` show it.
 
 If the Conduit has not already been given an administrative login and password, this script will set them (using the values of `--username` and `--password`).
 
