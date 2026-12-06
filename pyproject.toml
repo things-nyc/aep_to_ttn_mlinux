@@ -3,7 +3,7 @@
 # Name: pyproject.toml
 #
 # Function:
-#       Stub pyproject.toml: see https://pybit.es/articles/how-to-package-and-deploy-cli-apps/
+#       Project metadata and build settings for aep_to_ttn_mlinux.
 #
 # Copyright notice and license:
 #       See LICENSE.md
@@ -13,6 +13,42 @@
 #
 ##############################################################################
 
+[project]
+name = "aep_to_ttn_mlinux"
+dynamic = ["version"]
+description = "Convert a MultiTech Conduit from AEP to TTN mLinux using the commissioning API and ssh"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Terry Moore" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fabric >= 3.2.2",
+    "requests >= 2.31.0",
+    "urllib3 >= 2.0.7",
+]
+
+[project.scripts]
+aep_to_ttn_mlinux = "aep_to_ttn_mlinux.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/things-nyc/aep_to_ttn_mlinux"
+Issues = "https://github.com/things-nyc/aep_to_ttn_mlinux/issues"
+
+[dependency-groups]
+dev = [
+    "pytest >= 8",
+]
+
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = ["setuptools", "wheel"]
+requires = ["setuptools >= 77"]
+
+[tool.setuptools]
+packages = ["aep_to_ttn_mlinux"]
+
+[tool.setuptools.dynamic]
+version = { attr = "aep_to_ttn_mlinux.__version__.__version__" }
+
+[tool.setuptools.package-data]
+aep_to_ttn_mlinux = ["*.json"]
