@@ -110,16 +110,16 @@ We assume use of USB Ethernet adapters, so (1) you must attach at least one, and
 
 We follow instructions from [Redhat](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/configuring_and_managing_networking/configuring-networkmanager-to-ignore-certain-devices_configuring-and-managing-networking#configuring-networkmanager-to-ignore-certain-devices_configuring-and-managing-networking).
 
-All our USB Ethernet adapters are ASIX-based, so we can simply remove any ASIX-based adapter from the list by matching, using the OUI to reduce the chance of mismatch.
+We match the adapters by the OUI in their interface names, so that other adapters stay managed. Our ASIX-based adapters have OUI `000ec6` (names `enx000ec6*`); MCCI's Plugable adapters have OUI `8cae4c` (names `enx8cae4c*`). List one pattern per kind of adapter you use, separated by `;`.
 
-All our USB Ethernet adapters have a common OUI, 000ec6, so we can match the patern `enx000ec6*` in the instructions that make them manually configured.
-
-1. Create a file `/etc/NetworkManager/conf.d/99-unmanaged-asix-000ec6.conf`, containing:
+1. Create a file `/etc/NetworkManager/conf.d/99-unmanaged-usb-nics.conf`, owned by root with mode 644, containing:
 
     ```ini
     [keyfile]
-    unmanaged-devices=interface-name:enx000ec6*
+    unmanaged-devices=interface-name:enx000ec6*;interface-name:enx8cae4c*
     ```
+
+   The name must end in `.conf`; Network Manager ignores other files in `conf.d`.
 
 2. Restart network manager:
 
@@ -145,6 +145,22 @@ All our USB Ethernet adapters have a common OUI, 000ec6, so we can match the pat
     enx000ec683120d  ethernet  unmanaged               --
     $ # note the "unmanaged"   ^^^^^^^^^
     ```
+
+   If an adapter still isn't `unmanaged`, you can release it by hand until the next reboot:
+
+    ```bash
+    sudo nmcli device set enx8cae4ce9ac94 managed no
+    ```
+
+4. Network Manager no longer brings unmanaged adapters up, so bring each one up yourself (here, three Plugable adapters):
+
+    ```bash
+    for i in enx8cae4ce9ac8b enx8cae4ce9ac94 enx8cae4ce9ac97; do
+      sudo ip link set $i up
+    done
+    ```
+
+   `ip -br link` then shows `LOWER_UP` on the adapter with a gateway connected.
 
 Connect a gateway via Ethernet to a USB NIC. For the USB NICs I use, I have the addresses printed on the side; but most NICs have the address somewhere on the manufacturer's label.
 
@@ -247,9 +263,9 @@ At this point, make sure it's all set up correctly.
 # make sure the script is functional
 $ python -m aep_to_ttn_mlinux --help
 usage: aep_to_ttn_mlinux [-h] [-d] [--nodebug] [-v] [-n] [--version]
-                         [--username USERNAME] --password PASSWORD
-                         [--address ADDRESS] [-f] [--skip-password]
-                         [--product-type PRODUCT_TYPE]
+                         [--username USERNAME] [--password PASSWORD]
+                         [--env-file ENV_FILE] [--address ADDRESS] [-f]
+                         [--skip-password] [--product-type PRODUCT_TYPE]
                          [--product-id PRODUCT_ID] [--image IMAGE_FILE]
                          [--reboot_time REBOOT_TIME]
 
@@ -274,12 +290,16 @@ Debugging options:
                         Don't make changes, just list what we are going to do.
 
 Configuration options:
-  --username USERNAME, --user USERNAME, -U USERNAME
+  --username, --user, -U USERNAME
                         Username to use to connect (default mtadm).
-  --password PASSWORD, --pass PASSWORD, -P PASSWORD
-                        Password to use to connect. There is no default; this
-                        must always be supplied.
-  --address ADDRESS, -A ADDRESS
+  --password, --pass, -P PASSWORD
+                        Password to use to connect. Shell history and ps show
+                        a password given here; instead, set AEP_PASSWORD in
+                        the environment or in the --env-file, or leave it out
+                        and type it at the prompt.
+  --env-file ENV_FILE   File of KEY=VALUE lines to read AEP_PASSWORD from
+                        (default .env).
+  --address, -A ADDRESS
                         IP address of the conduit being commissioned (default
                         192.168.2.1).
   -f, --force           Forcibly update the ssh settings and reboot the
@@ -315,10 +335,19 @@ Wait for boot up to finish, otherwise the next command is going to fail. (You ca
 
 ```bash
 # make sure you've activated the venv, then:
-python -m aep_to_ttn_mlinux --password choose-a-passw0rd --verbose
+python -m aep_to_ttn_mlinux --verbose
 ```
 
-We normally use a different password than `choose-a-passw0rd`. Note that AEP wants a password containing lower case letters, digits, and punctuation.
+The script asks for the password, without echoing it. Note that AEP wants a password containing lower case letters, digits, and punctuation.
+
+To run without a prompt, put the password in `AEP_PASSWORD`, in the environment or in a `.env` file in the current directory (another file with `--env-file`):
+
+```bash
+# .env -- keep it out of git (.gitignore lists it) and readable only by you
+AEP_PASSWORD='choose-a-passw0rd'
+```
+
+The script takes the first password it finds: `--password`, then `AEP_PASSWORD` in the environment, then `AEP_PASSWORD` in the `.env` file, then the prompt. Avoid `--password`: shell history and `ps` show it.
 
 If the Conduit has not already been given an administrative login and password, this script will set them (using the values of `--username` and `--password`).
 
@@ -371,5 +400,5 @@ ssh mtadm@192.168.2.1
 sudo ip vrf exec vrf-usb1 ssh mtadm@192.168.2.1
 
 # run the provisioning script
-sudo ip vrf exec vrf-usb1 . .venv/scripts/activate '&&' python -m aep_to_ttn_mlinux --password choose-a-passw0rd --verbose
+sudo ip vrf exec vrf-usb1 . .venv/scripts/activate '&&' python -m aep_to_ttn_mlinux --verbose
 ```
