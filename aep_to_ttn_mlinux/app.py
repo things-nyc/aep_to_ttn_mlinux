@@ -30,6 +30,7 @@ from .constants import Constants
 from .__version__ import __version__
 from .aep_commissioning import AepCommissioning
 from .conduit_ssh import ConduitSsh
+from .password import ENV_VAR as PASSWORD_ENV_VAR, Error as PasswordError, default_env_file, find_password
 
 ##############################################################################
 #
@@ -141,8 +142,15 @@ class App():
                         dest="username", default=Constants.DEFAULT_AEP_USERNAME,
                         help="Username to use to connect (default %(default)s).")
         group.add_argument("--password", "--pass", "-P",
-                        dest="password", required=True,
-                        help="Password to use to connect. There is no default; this must always be supplied.")
+                        dest="password", default=None,
+                        help=f"""
+                        Password to use to connect. Shell history and ps show a password given
+                        here; instead, set {PASSWORD_ENV_VAR} in the environment or in the --env-file,
+                        or leave it out and type it at the prompt.
+                        """)
+        group.add_argument("--env-file",
+                        dest="env_file", default=default_env_file(), type=pathlib.Path,
+                        help=f"File of KEY=VALUE lines to read {PASSWORD_ENV_VAR} from; group and others must have no access to it (default %(default)s).")
         group.add_argument("--address", "-A",
                         dest="address", default=Constants.DEFAULT_IP,
                         help="IP address of the conduit being commissioned (default %(default)s).")
@@ -184,6 +192,14 @@ class App():
         options = parser.parse_args()
         if options.debug:
             options.verbose = options.debug
+
+        try:
+            options.password = find_password(options.password, options.env_file)
+        except PasswordError as e:
+            parser.error(str(e))
+        if options.password is None:
+            parser.error(f"no password: use {PASSWORD_ENV_VAR} (in the environment or {options.env_file}), "
+                         "run from a terminal to be prompted, or give --password")
 
         return options
 
