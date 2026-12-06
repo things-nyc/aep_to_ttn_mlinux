@@ -9,7 +9,7 @@
     - [Networking connection](#networking-connection)
         - [Using the main Ethernet adapter](#using-the-main-ethernet-adapter)
         - [Using USB Adapters](#using-usb-adapters)
-- [Set up this script using a Python virtual environment](#set-up-this-script-using-a-python-virtual-environment)
+- [Set up this script with uv](#set-up-this-script-with-uv)
 - [Set up an AEP Conduit](#set-up-an-aep-conduit)
 - [Appendix: Setting up VRFs to allow configuring gateways in parallel](#appendix-setting-up-vrfs-to-allow-configuring-gateways-in-parallel)
 
@@ -174,94 +174,33 @@ sudo ifconfig enx000ec646174d inet 192.168.2.200 netmask 255.255.255.0
 
 If you want to set up multiple gateways concurrently, you can do so using VRF; see below.
 
-## Set up this script using a Python virtual environment
+## Set up this script with uv
 
-This is the recommended approach, as it doesn't require making any global environment changes other than installing python3.  We tested with Python 3.12.3. A Makefile is provided to make things work.
-
-You normally only need to do this step after updating the repo from github, but it doens't hurt.
+This needs [uv](https://docs.astral.sh/uv/getting-started/installation/); uv fetches a suitable Python (3.11 or later) if the system doesn't have one.
 
 ```bash
 # get a copy of the Git repo
 # you can use https://github.com/things-nyc/aep_to_ttn_mlinux
 # if you just want a quick copy w/o logging into github.
 git clone git@github.com:things-nyc/aep_to_ttn_mlinux
-
-# go to the top-level of what you just checked out
 cd aep_to_ttn_mlinux
 
-# reset everything for a clean start
-$ make distclean
-rm -rf .buildenv .venv *.egg-info */__pycache__
-rm -rf dist
-
-# after cloning, create the .venv
-$ make venv
-python3 -m venv .venv
-. .venv/bin/activate && python -m pip install -r requirements.txt
-Collecting requests>=2.31.0 (from -r requirements.txt (line 1))
-  Using cached requests-2.32.5-py3-none-any.whl.metadata (4.9 kB)
-Collecting urllib3>=2.0.7 (from -r requirements.txt (line 2))
-  Using cached urllib3-2.5.0-py3-none-any.whl.metadata (6.5 kB)
-Collecting fabric>=3.2.2 (from -r requirements.txt (line 3))
-  Using cached fabric-3.2.2-py3-none-any.whl.metadata (3.5 kB)
-Collecting charset_normalizer<4,>=2 (from requests>=2.31.0->-r requirements.txt (line 1))
-  Using cached charset_normalizer-3.4.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (37 kB)
-Collecting idna<4,>=2.5 (from requests>=2.31.0->-r requirements.txt (line 1))
-  Using cached idna-3.11-py3-none-any.whl.metadata (8.4 kB)
-Collecting certifi>=2017.4.17 (from requests>=2.31.0->-r requirements.txt (line 1))
-  Using cached certifi-2025.11.12-py3-none-any.whl.metadata (2.5 kB)
-Collecting invoke>=2.0 (from fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached invoke-2.2.1-py3-none-any.whl.metadata (3.3 kB)
-Collecting paramiko>=2.4 (from fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached paramiko-4.0.0-py3-none-any.whl.metadata (3.9 kB)
-Collecting decorator>=5 (from fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached decorator-5.2.1-py3-none-any.whl.metadata (3.9 kB)
-Collecting deprecated>=1.2 (from fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached deprecated-1.3.1-py2.py3-none-any.whl.metadata (5.9 kB)
-Collecting wrapt<3,>=1.10 (from deprecated>=1.2->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached wrapt-2.0.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (9.0 kB)
-Collecting bcrypt>=3.2 (from paramiko>=2.4->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached bcrypt-5.0.0-cp39-abi3-manylinux_2_34_x86_64.whl.metadata (10 kB)
-Collecting cryptography>=3.3 (from paramiko>=2.4->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached cryptography-46.0.3-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
-Collecting pynacl>=1.5 (from paramiko>=2.4->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached pynacl-1.6.1-cp38-abi3-manylinux_2_34_x86_64.whl.metadata (9.8 kB)
-Collecting cffi>=2.0.0 (from cryptography>=3.3->paramiko>=2.4->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached cffi-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.6 kB)
-Collecting pycparser (from cffi>=2.0.0->cryptography>=3.3->paramiko>=2.4->fabric>=3.2.2->-r requirements.txt (line 3))
-  Using cached pycparser-2.23-py3-none-any.whl.metadata (993 bytes)
-Using cached requests-2.32.5-py3-none-any.whl (64 kB)
-Using cached urllib3-2.5.0-py3-none-any.whl (129 kB)
-Using cached fabric-3.2.2-py3-none-any.whl (59 kB)
-Using cached certifi-2025.11.12-py3-none-any.whl (159 kB)
-Using cached charset_normalizer-3.4.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (153 kB)
-Using cached decorator-5.2.1-py3-none-any.whl (9.2 kB)
-Using cached deprecated-1.3.1-py2.py3-none-any.whl (11 kB)
-Using cached idna-3.11-py3-none-any.whl (71 kB)
-Using cached invoke-2.2.1-py3-none-any.whl (160 kB)
-Using cached paramiko-4.0.0-py3-none-any.whl (223 kB)
-Using cached bcrypt-5.0.0-cp39-abi3-manylinux_2_34_x86_64.whl (278 kB)
-Using cached cryptography-46.0.3-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
-Using cached pynacl-1.6.1-cp38-abi3-manylinux_2_34_x86_64.whl (1.4 MB)
-Using cached wrapt-2.0.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (121 kB)
-Using cached cffi-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (219 kB)
-Using cached pycparser-2.23-py3-none-any.whl (118 kB)
-Installing collected packages: wrapt, urllib3, pycparser, invoke, idna, decorator, charset_normalizer, certifi, bcrypt, requests, deprecated, cffi, pynacl, cryptography, paramiko, fabric
-Successfully installed bcrypt-5.0.0 certifi-2025.11.12 cffi-2.0.0 charset_normalizer-3.4.4 cryptography-46.0.3 decorator-5.2.1 deprecated-1.3.1 fabric-3.2.2 idna-3.11 invoke-2.2.1 paramiko-4.0.0 pycparser-2.23 pynacl-1.6.1 requests-2.32.5 urllib3-2.5.0 wrapt-2.0.1
-Virtual environment created in .venv.
-
-To activate in bash, say:
-    . .venv/bin/activate
-
-Then be sure to run the app using python (not python3)
-$
+# create .venv and install the dependencies listed in uv.lock
+uv sync
 ```
 
-At this point, make sure it's all set up correctly.
+`make venv` runs `uv sync`. `make build` puts a wheel and source archive in `dist`.
+
+To install the program as a command outside this directory:
 
 ```bash
-# make sure the script is functional
-$ python -m aep_to_ttn_mlinux --help
+uv tool install git+https://github.com/things-nyc/aep_to_ttn_mlinux
+```
+
+Make sure the script is functional:
+
+```bash
+$ uv run aep_to_ttn_mlinux --help
 usage: aep_to_ttn_mlinux [-h] [-d] [--nodebug] [-v] [-n] [--version]
                          [--username USERNAME] [--password PASSWORD]
                          [--env-file ENV_FILE] [--address ADDRESS] [-f]
@@ -335,8 +274,7 @@ Boot up the AEP gateway, and connect its networking port directly to your Ethern
 Wait for boot up to finish, otherwise the next command is going to fail. (You can tell it's done just by running the script and watching for success; or by watching the status lights. On "blue box" Conduits you can also connect to the serial console and watch it boot up.)
 
 ```bash
-# make sure you've activated the venv, then:
-python -m aep_to_ttn_mlinux --verbose
+uv run aep_to_ttn_mlinux --verbose
 ```
 
 The script asks for the password, without echoing it. Note that AEP wants a password containing lower case letters, digits, and punctuation.
@@ -403,5 +341,6 @@ ssh mtadm@192.168.2.1
 sudo ip vrf exec vrf-usb1 ssh mtadm@192.168.2.1
 
 # run the provisioning script
-sudo ip vrf exec vrf-usb1 . .venv/scripts/activate '&&' python -m aep_to_ttn_mlinux --verbose
+# (sudo -u runs it as you, so uv and ~/.config/aep_to_ttn_mlinux are yours)
+sudo ip vrf exec vrf-usb1 sudo -u "$USER" "$(command -v uv)" run aep_to_ttn_mlinux --verbose
 ```
