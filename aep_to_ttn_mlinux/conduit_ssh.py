@@ -44,7 +44,11 @@ class ConduitSsh():
                             connect_kwargs={
                                 "password": options.password,
                                 "timeout": 3
-                            }
+                            },
+                            # don't copy our stdin to the command: at EOF, fabric
+                            # closes the command's stdin, and sudo then exits
+                            # before the password reaches it.
+                            config=fabric.Config(overrides={"run": {"in_stream": False}}),
                             )
         self.logger = Logging.getLogger(__name__)
         pass
